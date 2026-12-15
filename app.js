@@ -183,10 +183,8 @@ function getModelDimension(model) {
 }
 
 function updateModelOptions() {
-  checklistBody.querySelectorAll(".model-picker input").forEach((control) => {
-    const suggestions = control.parentElement.querySelector(".model-suggestions");
-    if (!suggestions.hidden) renderModelSuggestions(control, Number(suggestions.dataset.activeIndex || -1));
-  });
+  document.querySelector("#modelOptions").innerHTML = [...modelDimensions.values()]
+    .map(({ model }) => `<option value="${escapeHtml(model)}"></option>`).join("");
   modelTableStatus.textContent = `型號尺寸表 ${modelDimensions.size} 筆`;
 }
 
@@ -268,68 +266,6 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function selectOptions(values, selectedValue, placeholder) {
-  const options = [];
-  if (placeholder) options.push(`<option value=""${selectedValue ? "" : " selected"}>${escapeHtml(placeholder)}</option>`);
-  values.forEach((value) => {
-    options.push(`<option value="${escapeHtml(value)}"${selectedValue === value ? " selected" : ""}>${escapeHtml(value)}</option>`);
-  });
-  return options.join("");
-}
-
-function getRoomOptions(building) {
-  const buildingRooms = roomNumbersForBuilding(building);
-  if (buildingRooms.length) return buildingRooms;
-  return ["01", "02", "03", "101", "102", "201", "202"];
-}
-
-function renderModelSuggestions(input, activeIndex = -1) {
-  const suggestions = input.parentElement.querySelector(".model-suggestions");
-  const query = normalizeModelName(input.value);
-  const models = [...modelDimensions.values()]
-    .map(({ model }) => model)
-    .filter((model) => !query || normalizeModelName(model).includes(query));
-  const selectedIndex = Number.isInteger(activeIndex) && activeIndex >= 0 && activeIndex < models.length
-    ? activeIndex
-    : -1;
-  suggestions.innerHTML = models.length
-    ? models.map((model, index) => `<div id="${suggestions.id}-option-${index}" class="model-suggestion${index === selectedIndex ? " active" : ""}" role="option" aria-selected="${index === selectedIndex}" data-model-option="${escapeHtml(model)}">${escapeHtml(model)}</div>`).join("")
-    : '<div class="model-suggestion-empty" role="status">找不到符合的型號</div>';
-  suggestions.dataset.activeIndex = String(selectedIndex);
-  suggestions.hidden = false;
-  input.setAttribute("aria-expanded", "true");
-  if (selectedIndex >= 0) input.setAttribute("aria-activedescendant", `${suggestions.id}-option-${selectedIndex}`);
-  else input.removeAttribute("aria-activedescendant");
-}
-
-function closeModelSuggestions(input) {
-  const suggestions = input.parentElement.querySelector(".model-suggestions");
-  suggestions.hidden = true;
-  input.setAttribute("aria-expanded", "false");
-  input.removeAttribute("aria-activedescendant");
-}
-
-function moveModelSuggestion(input, direction) {
-  const suggestions = input.parentElement.querySelector(".model-suggestions");
-  if (suggestions.hidden) renderModelSuggestions(input);
-  const options = suggestions.querySelectorAll("[data-model-option]");
-  if (!options.length) return;
-  const currentIndex = Number(suggestions.dataset.activeIndex || -1);
-  const activeIndex = currentIndex < 0
-    ? (direction > 0 ? 0 : options.length - 1)
-    : (currentIndex + direction + options.length) % options.length;
-  renderModelSuggestions(input, activeIndex);
-  suggestions.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-}
-
-function chooseModelSuggestion(input, model) {
-  input.value = model;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-  input.focus();
-  closeModelSuggestions(input);
-}
-
 function renderChecklist() {
   const masterIndex = getSyncSourceIndex();
   emptyState.hidden = checklistItems.length > 0;
@@ -347,9 +283,9 @@ function renderChecklist() {
             ${inspectionOptions.map((option) => `<option value="${escapeHtml(option)}"${item.item === option ? " selected" : ""}>${escapeHtml(option)}</option>`).join("")}
           </select></label>
           <div class="location-selects" aria-label="檢查位置">
-            <label class="location-field"><span>棟別</span><select data-field="building" aria-label="第 ${index + 1} 筆棟別" ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"}>${selectOptions(["A棟", "B棟"], item.building, "請選擇棟別")}</select></label>
-            <label class="location-field"><span>樓層</span><select data-field="floor" aria-label="第 ${index + 1} 筆樓層" ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"}>${selectOptions(["B2F", "B1F", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "8F", "9F", "10F", "11F", "12F", "13F", "R1F", "R2F"], item.floor, "請選擇樓層")}</select></label>
-              <label class="location-field"><span>位置</span><select data-field="room" aria-label="第 ${index + 1} 筆位置">${selectOptions(getRoomOptions(item.building), item.room, "請選擇位置")}</select></label>
+            <div class="location-field"><label for="buildingSelect${index}">棟別</label><select id="buildingSelect${index}" data-location-select="building" aria-label="第 ${index + 1} 筆棟別選單" ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"}>${locationSelectOptions(item, "building")}</select><input type="text" data-field="building" aria-label="第 ${index + 1} 筆手動棟別" value="${escapeHtml(item.building)}" placeholder="手動輸入" ${isManualLocation(item, "building") ? "" : "hidden"} ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"} /></div>
+            <div class="location-field"><label for="floorSelect${index}">樓層</label><select id="floorSelect${index}" data-location-select="floor" aria-label="第 ${index + 1} 筆樓層選單" ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"}>${locationSelectOptions(item, "floor")}</select><input type="text" data-field="floor" aria-label="第 ${index + 1} 筆手動樓層" value="${escapeHtml(item.floor)}" placeholder="手動輸入" ${isManualLocation(item, "floor") ? "" : "hidden"} ${index === masterIndex ? "" : "disabled title='依第一張照片同步'"} /></div>
+            <div class="location-field"><label for="roomSelect${index}">位置</label><select id="roomSelect${index}" data-location-select="room" aria-label="第 ${index + 1} 筆位置選單">${locationSelectOptions(item, "room")}</select><input type="text" data-field="room" aria-label="第 ${index + 1} 筆手動位置" value="${escapeHtml(item.room)}" placeholder="手動輸入" ${isManualLocation(item, "room") ? "" : "hidden"} /></div>
           </div>
         </div>
         <label class="record-long-field record-standard-field"><span>檢查標準：</span>
@@ -394,10 +330,7 @@ function standardActualValue(item) {
 function standardFieldMarkup(item, index) {
   if (item.standardType === "型號") {
     const dimension = getModelDimension(item.standardModel);
-    return `<div class="model-picker">
-      <input type="text" role="combobox" data-field="standardModel" aria-label="第 ${index + 1} 筆型號" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="modelSuggestions-${index}" aria-expanded="false" value="${escapeHtml(item.standardModel)}" placeholder="輸入型號或搜尋" autocomplete="off" />
-      <div id="modelSuggestions-${index}" class="model-suggestions" role="listbox" hidden></div>
-    </div>
+    return `<input type="text" list="modelOptions" data-field="standardModel" aria-label="第 ${index + 1} 筆型號" value="${escapeHtml(item.standardModel)}" placeholder="輸入型號" autocomplete="off" />
       <input type="text" data-standard-dimension aria-label="第 ${index + 1} 筆設計尺寸" value="${dimension ? `設計尺寸:${escapeHtml(dimension)}` : ""}" placeholder="設計尺寸:寬*高" readonly />`;
   }
   if (item.standardType === "固定間距") {
@@ -437,8 +370,12 @@ function createRecord(photo = null) {
     checkDate: master?.checkDate || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
     item: master?.item || "",
     building,
+    buildingInputMode: false,
     floor: master?.floor || "",
+    floorInputMode: false,
     room: photo ? nextRoomNumber(building) : "",
+    roomManuallySet: false,
+    roomInputMode: false,
     standardType: "",
     standardModel: "",
     standardSpacingSides: "",
@@ -459,6 +396,25 @@ function roomNumbersForBuilding(building) {
   ));
 }
 
+function getLocationOptions(item, field) {
+  const listId = { building: "buildingOptions", floor: "floorOptions", room: "roomOptions" }[field];
+  const presets = Array.from(document.querySelector(`#${listId}`).options, (option) => option.value);
+  return field === "room" ? [...new Set([...presets, ...roomNumbersForBuilding(item.building)])] : presets;
+}
+
+function isManualLocation(item, field) {
+  return item[`${field}InputMode`] || (item[field] && !getLocationOptions(item, field).includes(item[field]));
+}
+
+function locationSelectOptions(item, field) {
+  const value = item[field];
+  const options = getLocationOptions(item, field);
+  const manual = isManualLocation(item, field);
+  return `<option value=""${!value && !manual ? " selected" : ""}>選擇${field === "room" ? "位置" : field === "building" ? "棟別" : "樓層"}</option>
+    ${options.map((option) => `<option value="${escapeHtml(option)}"${!manual && value === option ? " selected" : ""}>${escapeHtml(option)}</option>`).join("")}
+    <option value="__manual"${manual ? " selected" : ""}>手動輸入</option>`;
+}
+
 function nextRoomNumber(building) {
   const roomNumbers = roomNumbersForBuilding(building);
   if (!roomNumbers.length) return "";
@@ -476,7 +432,7 @@ function assignRoomNumbers(building) {
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => item.photo);
   photoRows.forEach(({ item }, index) => {
-    item.room = roomNumbers[Math.floor(index / 2)] || "";
+    if (!item.roomManuallySet) item.room = roomNumbers[Math.floor(index / 2)] || "";
   });
   updateRoomControls();
   return { count: photoRows.length, limit: roomNumbers.length };
@@ -493,7 +449,7 @@ function assignRoomNumbersFrom(photoRecordIndex, room) {
   if (startRoomIndex < 0) return null;
   const pairStart = Math.floor(photoPosition / 2) * 2;
   photoRows.forEach(({ item }, index) => {
-    if (index < pairStart) return;
+    if (index < pairStart || item.roomManuallySet) return;
     const pairOffset = Math.floor((index - pairStart) / 2);
     item.room = roomNumbers[startRoomIndex + pairOffset] || "";
   });
@@ -502,10 +458,15 @@ function assignRoomNumbersFrom(photoRecordIndex, room) {
 }
 
 function updateRoomControls() {
-  checklistBody.querySelectorAll('[data-field="room"]').forEach((control) => {
-    const item = checklistItems[Number(control.closest("tr").dataset.index)];
-    control.innerHTML = selectOptions(getRoomOptions(item.building), item.room, "請選擇位置");
-    control.value = item.room;
+  checklistBody.querySelectorAll("tr").forEach((row) => {
+    const item = checklistItems[Number(row.dataset.index)];
+    ["building", "floor", "room"].forEach((field) => {
+      const select = row.querySelector(`[data-location-select="${field}"]`);
+      const input = row.querySelector(`[data-field="${field}"]`);
+      select.innerHTML = locationSelectOptions(item, field);
+      input.value = item[field];
+      input.hidden = !isManualLocation(item, field);
+    });
   });
 }
 
@@ -524,6 +485,7 @@ function syncPrimaryField(field, value) {
     const index = Number(control.closest("tr").dataset.index);
     if (index !== masterIndex) control.value = value;
   });
+  if (["building", "floor"].includes(field)) updateRoomControls();
 }
 
 function addRow() {
@@ -549,44 +511,37 @@ checklistBody.addEventListener("input", (event) => {
   if (!field || !row) return;
   const index = Number(row.dataset.index);
   checklistItems[index][field] = event.target.value;
+  if (["building", "floor", "room"].includes(field)) {
+    checklistItems[index][`${field}InputMode`] = true;
+    if (field === "room") checklistItems[index].roomManuallySet = true;
+  }
   if (["standardModel", "standardSpacingSides", "standardSpacingMiddle"].includes(field)) {
     checklistItems[index].actual = standardActualValue(checklistItems[index]);
     updateModelDimensionFields();
     updateActualFields();
-    if (field === "standardModel") renderModelSuggestions(event.target);
   }
-});
-checklistBody.addEventListener("focusin", (event) => {
-  if (event.target.dataset.field === "standardModel") renderModelSuggestions(event.target);
-});
-checklistBody.addEventListener("focusout", (event) => {
-  if (event.target.dataset.field === "standardModel") closeModelSuggestions(event.target);
-});
-checklistBody.addEventListener("keydown", (event) => {
-  if (event.target.dataset.field !== "standardModel") return;
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-    event.preventDefault();
-    moveModelSuggestion(event.target, event.key === "ArrowDown" ? 1 : -1);
-  } else if (event.key === "Enter") {
-    const suggestions = event.target.parentElement.querySelector(".model-suggestions");
-    const activeOption = suggestions.querySelector('[aria-selected="true"]');
-    if (!suggestions.hidden && activeOption) {
-      event.preventDefault();
-      chooseModelSuggestion(event.target, activeOption.dataset.modelOption);
-    }
-  } else if (event.key === "Escape") {
-    closeModelSuggestions(event.target);
-  }
-});
-checklistBody.addEventListener("pointerdown", (event) => {
-  const option = event.target.closest("[data-model-option]");
-  if (!option) return;
-  event.preventDefault();
-  const input = option.closest(".model-picker").querySelector('[data-field="standardModel"]');
-  chooseModelSuggestion(input, option.dataset.modelOption);
 });
 checklistBody.addEventListener("change", (event) => {
   const row = event.target.closest("tr");
+  if (!row) return;
+  const locationField = event.target.dataset.locationSelect;
+  if (locationField) {
+    const index = Number(row.dataset.index);
+    const item = checklistItems[index];
+    if (event.target.value === "__manual") {
+      item[`${locationField}InputMode`] = true;
+      if (locationField === "room") item.roomManuallySet = true;
+      updateRoomControls();
+      row.querySelector(`[data-field="${locationField}"]`).focus();
+      return;
+    }
+    item[locationField] = event.target.value;
+    item[`${locationField}InputMode`] = false;
+    if (locationField === "room") item.roomManuallySet = true;
+    updateRoomControls();
+    row.querySelector(`[data-field="${locationField}"]`).dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   const field = event.target.dataset.field;
   if (!field || !row) return;
   const index = Number(row.dataset.index);
@@ -599,10 +554,7 @@ checklistBody.addEventListener("change", (event) => {
     }
   }
   if (field === "room" && checklistItems[index].photo) {
-    const assignment = assignRoomNumbersFrom(index, event.target.value);
-    if (!assignment && event.target.value.trim()) {
-      notify(`${event.target.value}不在目前棟別的房號清單中，後續照片未自動排序。`);
-    } else if (assignment?.overflow) notify("後續照片超出可用房號，超出部分請手動確認。");
+    handleRoomAssignment(index, event.target.value);
   }
   if (field === "standardType") {
     const item = checklistItems[index];
@@ -620,6 +572,15 @@ checklistBody.addEventListener("change", (event) => {
     updateActualFields();
   }
 });
+
+function handleRoomAssignment(index, room) {
+  if (!checklistItems[index]?.photo) return;
+  const assignment = assignRoomNumbersFrom(index, room);
+  if (!assignment && room.trim()) {
+    notify(`${room}不在目前棟別的房號清單中，後續照片未自動排序。`);
+  } else if (assignment?.overflow) notify("後續照片超出可用房號，超出部分請手動確認。");
+}
+
 checklistBody.addEventListener("click", (event) => {
   const button = event.target.closest("[data-remove]");
   if (!button) return;

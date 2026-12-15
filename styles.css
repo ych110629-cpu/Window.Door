@@ -106,21 +106,15 @@ tbody tr > td { border: 1px solid #424b45; }
 .location-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #aab2ac; }
 .location-field { display: flex; min-width: 0; align-items: center; gap: 5px; padding: 2px 7px; color: #26332c; font-size: 9px; }
 .location-field + .location-field { border-left: 1px solid #d5dbd6; }
-.location-field span { flex: 0 0 auto; }
+.location-field > label, .location-field > span { flex: 0 0 auto; }
 .location-field input, .location-field select { width: 100%; min-width: 0; padding: 2px; border: 0; background: transparent; color: #26332c; font: inherit; }
+.location-field select { flex: 1 1 0; appearance: auto; padding: 2px 3px; border: 1px solid #d5dbd6; border-radius: 3px; background-color: #fffefa; cursor: pointer; }
 .location-field input:disabled, .location-field select:disabled { color: #67766c; opacity: 1; }
 .location-field input:focus, .location-field select:focus { outline: 1px solid #9ebc92; background: #fffefa; }
 .record-long-field { display: flex; min-height: 112px; flex-direction: column; gap: 6px; padding: 9px 8px; border-bottom: 1px solid #aab2ac; color: #26332c; font-size: 10px; }
 .record-standard-field { min-height: 0; }
 .standard-fields { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: center; gap: 4px; }
 .standard-fields-detail { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 4px; }
-.model-picker { position: relative; min-width: 0; }
-.model-suggestions { position: absolute; z-index: 20; top: 100%; right: 0; left: 0; max-height: 190px; overflow-y: auto; border: 1px solid #cbd4cc; border-radius: 4px; background: #fffefa; box-shadow: 0 5px 14px #17292524; }
-.model-suggestions[hidden] { display: none; }
-.model-suggestion, .model-suggestion-empty { padding: 6px 8px; color: #26332c; font-size: 11px; }
-.model-suggestion { cursor: pointer; }
-.model-suggestion:hover, .model-suggestion.active { background: #e8efe2; }
-.model-suggestion-empty { color: #718078; }
 .spacing-field { display: grid; min-width: 0; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px; white-space: nowrap; }
 .spacing-field input { text-align: center; }
 .standard-fields select, .standard-fields input { width: 100%; min-width: 0; padding: 5px 4px; border: 1px solid #d5dbd6; border-radius: 3px; background: #fffefa; color: #26332c; font: inherit; }
